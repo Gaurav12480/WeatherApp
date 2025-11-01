@@ -1,58 +1,134 @@
 package com.example.weatherapp.ui
 
+import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.safeContentPadding
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.LocationOn
 import androidx.compose.material.icons.filled.Search
-import androidx.compose.material3.DatePicker
 import androidx.compose.material3.Icon
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.text.font.FontStyle
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.KeyboardType
+import androidx.compose.ui.tooling.preview.Devices
 import androidx.compose.ui.tooling.preview.Preview
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import androidx.lifecycle.viewmodel.compose.viewModel
-import java.util.Date
+import coil.compose.AsyncImage
+import com.example.weatherapp.R
+
+
 
 @Composable
 fun WeatherScreen(weatherViewModel: WeatherViewModel = viewModel()) {
     val uiState by weatherViewModel.uiState.collectAsState()
 
-    Column {
+    Column(
+        modifier = Modifier
+            .fillMaxSize()
+            .background(color = Color.White)
+            .safeContentPadding(),
+    ) {
         WeatherSearchBar(
             onLocation = {}
         )
-        WeatherLocationAndDate(
+        WeatherLocation(
             location = uiState.location,
-            date = Date(1726660758)
         )
         WeatherTempDetails(
-
+            imageURL = "https://cdn4.iconfinder.com/data/icons/the-weather-is-nice-today/64/weather_39-512.png",
+            weatherCondition = "Haze",
+            temperature = 30,
+            maxTemp = 32,
+            minTemp = 28,
+            feelsLikeTemp = 29,
         )
-        WeatherOtherDetailsGrid(
+//        WeatherOtherDetailsGrid(
+//
+//        )
+    }
+}
 
+//@Composable
+//fun WeatherOtherDetailsGrid() {
+//    TODO("Not yet implemented")
+//}
+//
+@Composable
+fun WeatherTempDetails(
+    imageURL: String,
+    weatherCondition: String,
+    temperature: Int,
+    maxTemp: Int,
+    minTemp: Int,
+    feelsLikeTemp: Int,
+    modifier: Modifier = Modifier
+) {
+    Column(
+        modifier = modifier
+            .fillMaxWidth()
+            .padding(28.dp),
+        horizontalAlignment = Alignment.CenterHorizontally,
+        verticalArrangement = Arrangement.spacedBy(8.dp)
+    ) {
+        AsyncImage(
+            model = imageURL,
+            contentDescription = null
+        )
+        Spacer(Modifier.height(8.dp))
+        Text(
+            text = weatherCondition,
+            fontSize = 40.sp,
+        )
+        Text(
+            text = stringResource(R.string.degreeCelsius, temperature),
+            fontSize = 32.sp
+        )
+        Text(
+            text = stringResource(R.string.tempDescription, maxTemp, minTemp, feelsLikeTemp),
+            fontStyle = FontStyle.Italic
         )
     }
 }
 
 @Composable
-fun WeatherOtherDetailsGrid() {
-    TODO("Not yet implemented")
-}
-
-@Composable
-fun WeatherTempDetails() {
-    TODO("Not yet implemented")
-}
-
-@Composable
-fun WeatherLocationAndDate(location: String, date: Date) {
-
+fun WeatherLocation(location: String, modifier: Modifier = Modifier) {
+    Row(
+        verticalAlignment = Alignment.CenterVertically,
+        modifier = modifier.padding(vertical = 12.dp)
+    ) {
+        Icon(
+            imageVector = Icons.Filled.LocationOn,
+            contentDescription = null,
+            modifier = Modifier.size(36.dp)
+        )
+        Text(
+            text = location,
+            fontSize = 36.sp,
+            fontWeight = FontWeight.W500,
+            modifier = Modifier.padding(horizontal = 4.dp)
+        )
+    }
 }
 
 @Composable
@@ -73,13 +149,18 @@ fun WeatherSearchBar(
         keyboardOptions = KeyboardOptions(
             autoCorrectEnabled = true,
             keyboardType = KeyboardType.Text,
-            imeAction = ImeAction.Done
-        )
+            imeAction = ImeAction.Done),
     )
 }
 
 @Composable
 @Preview
 fun WeatherScreenPreview() {
-    WeatherSearchBar(location = "", onLocation = {})
+    WeatherScreen()
+}
+
+@Composable
+@Preview(device = Devices.TABLET)
+fun WeatherScreenPreviewTab() {
+    WeatherScreen()
 }
