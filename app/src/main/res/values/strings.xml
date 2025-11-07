@@ -1,5 +1,5 @@
 <resources>
     <string name="app_name">WeatherApp</string>
-    <string name="degreeCelsius">%d°C</string>
-    <string name="tempDescription">%1$d°C/%2$d°C \t feels like %3$d°C</string>
+    <string name="degreeCelsius">%.2f°C</string>
+    <string name="tempDescription">%.0f°C/ %.0f°C \t feels like %.0f°C</string>
 </resources>
