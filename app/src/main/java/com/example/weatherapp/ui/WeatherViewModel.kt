@@ -20,7 +20,7 @@ class WeatherViewModel: ViewModel() {
             try {
                 _uiState.value = weatherAPI.getData(location = location, apiKey = BuildConfig.API_KEY)
             } catch (e: Exception) {
-
+                _uiState.value = null
             }
         }
     }

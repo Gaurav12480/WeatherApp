@@ -1,19 +1,23 @@
 package com.example.weatherapp.ui
 
 import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.safeContentPadding
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.layout.wrapContentSize
 import androidx.compose.foundation.lazy.grid.GridCells
 import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
 import androidx.compose.foundation.lazy.grid.items
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material.icons.Icons
@@ -36,6 +40,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.platform.LocalSoftwareKeyboardController
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontStyle
@@ -49,7 +54,6 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.lifecycle.viewmodel.compose.viewModel
 import coil.compose.AsyncImage
-import com.example.weatherapp.BuildConfig
 import com.example.weatherapp.R
 import com.example.weatherapp.data.WeatherOtherDetail
 import com.sillydevices.compose.ui.AutoSizeText
@@ -58,37 +62,58 @@ import com.sillydevices.compose.ui.AutoSizeText
 @Composable
 fun WeatherScreen(modifier: Modifier = Modifier, weatherViewModel: WeatherViewModel = viewModel()) {
     val uiState by weatherViewModel.uiState.collectAsState()
+    var searchedCity by rememberSaveable { mutableStateOf("") }
 
     Column(
         modifier = modifier
             .fillMaxSize()
             .safeContentPadding()
             .padding(8.dp),
+        verticalArrangement = Arrangement.spacedBy(8.dp)
     ) {
 
-        WeatherSearchBar(onSearch = { location -> weatherViewModel.getWeather(location)})
-        uiState?.let {
-            val otherDetails =  listOf(
-                WeatherOtherDetail("Precipitation", it.rain.`1h`.toString() ?: "0", "mm/h"),
-                WeatherOtherDetail("Humidity", it.main.humidity.toString(),"%"),
-                WeatherOtherDetail("Wind Speed", it.wind.speed.toString(), "m/s"),
-                WeatherOtherDetail("Pressure", it.main.pressure.toString(), "hPa"),
-                WeatherOtherDetail("Cloudiness", it.clouds.all.toString(), "%"),
-                WeatherOtherDetail("Visibility", it.visibility.toString(), "m")
-            )
-            WeatherLocation(location = it.name)
-            WeatherTempDetails(
-                iconURL = "https://openweathermap.org/img/wn/${it.weather[0].icon}@4x.png",
-                weatherCondition = it.weather[0].description,
-                temperature = it.main.temp,
-                maxTemp = it.main.temp_max,
-                minTemp = it.main.temp_min,
-                feelsLikeTemp = it.main.feels_like,
-            )
-            WeatherOtherDetailsGrid(
-                modifier = Modifier.weight(1f),
-                otherDetails = otherDetails
-            )
+        WeatherSearchBar(onSearch = { location ->
+            searchedCity = location
+            weatherViewModel.getWeather(location)
+        })
+
+        if (uiState != null) {
+            uiState.let {
+                val otherDetails =  listOf(
+                    WeatherOtherDetail("Precipitation", it?.rain?.`1h`?.let { result -> "%.1f".format(result) } ?: "0", " mm/h"),
+                    WeatherOtherDetail("Humidity", it?.main?.humidity.toString(),"%"),
+                    WeatherOtherDetail("Wind Speed", it?.wind?.speed.toString(), " m/s"),
+                    WeatherOtherDetail("Pressure", it?.main?.pressure.toString(), " hPa"),
+                    WeatherOtherDetail("Cloudiness", it?.clouds?.all.toString(), "%"),
+                    WeatherOtherDetail("Visibility", (it?.visibility?.div(1000.0)).let { result -> "%.1f".format(result) }, " km") // Convert to km
+                )
+                WeatherLocation(location = it?.name ?: "Not a city name")
+                WeatherTempDetails(
+                    iconURL = "https://openweathermap.org/img/wn/${it?.weather[0]?.icon}@4x.png",
+                    weatherCondition = it?.weather[0]?.description ?: "",
+                    temperature = it?.main?.temp ?: 0.0,
+                    maxTemp = it?.main?.temp_max ?: 0.0,
+                    minTemp = it?.main?.temp_min ?: 0.0,
+                    feelsLikeTemp = it?.main?.feels_like ?: 0.0,
+                )
+                WeatherOtherDetailsGrid(
+                    otherDetails = otherDetails
+                )
+            }
+        }
+        else {
+            if (searchedCity.isNotEmpty())
+            Column(
+                modifier = Modifier.fillMaxSize(),
+                horizontalAlignment = Alignment.CenterHorizontally,
+                verticalArrangement = Arrangement.Center
+            ) {
+                Text(
+                    text = stringResource(R.string.wrongCityError),
+                    fontSize = 20.sp,
+                    textAlign = TextAlign.Center
+                )
+            }
         }
     }
 }
@@ -96,10 +121,10 @@ fun WeatherScreen(modifier: Modifier = Modifier, weatherViewModel: WeatherViewMo
 @Composable
 fun WeatherOtherDetailsGrid(modifier: Modifier = Modifier, otherDetails: List<WeatherOtherDetail>) {
     Card(
-        shape = CardDefaults.outlinedShape,
+        modifier = modifier,
+        shape = RoundedCornerShape(12),
         colors = CardDefaults.cardColors(containerColor = Color.Transparent),
         border = BorderStroke(width = 1.dp, color = MaterialTheme.colorScheme.outline),
-        modifier = modifier
     ) {
         LazyVerticalGrid(
             columns = GridCells.Fixed(2),
@@ -112,7 +137,7 @@ fun WeatherOtherDetailsGrid(modifier: Modifier = Modifier, otherDetails: List<We
                     label = item.label,
                     value = item.value,
                     unit = item.unit
-                    )
+                )
             }
         }
     }
@@ -127,6 +152,7 @@ fun OtherDetailElement(label: String, value: String, unit: String) {
         maxLines = 1,
         color = MaterialTheme.colorScheme.onSurface,
         modifier = Modifier.padding(horizontal = 4.dp, vertical = 8.dp),
+        fontWeight = FontWeight.W300
     )
 }
 
@@ -143,18 +169,24 @@ fun WeatherTempDetails(
     Column(
         modifier = modifier
             .fillMaxWidth()
-            .padding(horizontal = 16.dp),
+            .padding(vertical = 28.dp),
         horizontalAlignment = Alignment.CenterHorizontally,
         verticalArrangement = Arrangement.spacedBy(8.dp)
     ) {
-        AsyncImage(
-            model = iconURL,
-            contentDescription = null,
+        Box(
             modifier = Modifier
-                .size(240.dp),
-            contentScale = ContentScale.Fit,
+                .background(color = Color(0x10000000), RoundedCornerShape(10))
 
-        )
+        ){
+            AsyncImage(
+                model = iconURL,
+                contentDescription = null,
+                modifier = Modifier
+                    .size(240.dp),
+                contentScale = ContentScale.Fit,
+            )
+        }
+        Spacer(modifier = Modifier.height(8.dp))
         Text(
             text = weatherCondition.uppercase(),
             fontSize = 32.sp,
@@ -202,6 +234,7 @@ fun WeatherSearchBar(
     onSearch: (String) -> Unit
 ) {
     var location by rememberSaveable { mutableStateOf("") }
+    val keyboardController = LocalSoftwareKeyboardController.current
     OutlinedTextField(
         leadingIcon = { Icon(imageVector = Icons.Default.Search, contentDescription = null) },
         value = location,
@@ -215,8 +248,12 @@ fun WeatherSearchBar(
             keyboardType = KeyboardType.Text,
             imeAction = ImeAction.Search),
         keyboardActions = KeyboardActions(
-            onSearch = { onSearch(location) }
-        )
+            onSearch = {
+                onSearch(location)
+                keyboardController?.hide()
+            }
+        ),
+        shape = RoundedCornerShape(40)
     )
 }
 

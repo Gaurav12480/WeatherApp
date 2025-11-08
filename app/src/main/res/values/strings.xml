@@ -2,4 +2,5 @@
     <string name="app_name">WeatherApp</string>
     <string name="degreeCelsius">%.2f°C</string>
     <string name="tempDescription">%.0f°C/ %.0f°C \t feels like %.0f°C</string>
+    <string name="wrongCityError">Try typing a city Name!</string>
 </resources>

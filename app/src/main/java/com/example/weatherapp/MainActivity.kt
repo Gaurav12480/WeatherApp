@@ -15,7 +15,7 @@ class MainActivity : ComponentActivity() {
         setContent {
             WeatherAppTheme {
                 Surface {
-                    WeatherScreen();
+                    WeatherScreen()
                 }
             }
         }
